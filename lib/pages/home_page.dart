@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -28,6 +29,10 @@ class HomePage extends StatelessWidget {
             //   onPressed: () => context.push('/home/detail/42'),
             //   child: const Text('打開商品 42'),
             // ),
+            FilledButton(
+              onPressed: () => context.go('/img2img'),
+              child: const Text('Img2Img'),
+            ),
           ],
         ),
       ),
