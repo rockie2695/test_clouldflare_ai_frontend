@@ -218,7 +218,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              '${_originalWidth} × ${_originalHeight}  ·  ${_imageName ?? ''}',
+              '$_originalWidth × $_originalHeight  ·  ${_imageName ?? ''}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
