@@ -160,15 +160,33 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                 child: const Text('上一步'),
               ),
               const SizedBox(width: 8),
-              FilledButton(
-                onPressed: _isGenerating ? null : _generate,
-                child: _isGenerating
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('生成'),
+              // FilledButton(
+              //   onPressed: _isGenerating ? null : _generate,
+              //   child: _isGenerating
+              //       ? const SizedBox(
+              //           width: 16,
+              //           height: 16,
+              //           child: CircularProgressIndicator(strokeWidth: 2),
+              //         )
+              //       : const Text('生成'),
+              // ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _promptController,
+                builder: (context, value, _) {
+                  final canGenerate =
+                      !_isGenerating && value.text.trim().isNotEmpty;
+
+                  return FilledButton(
+                    onPressed: canGenerate ? _generate : null,
+                    child: _isGenerating
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('生成'),
+                  );
+                },
               ),
             ],
           ),
