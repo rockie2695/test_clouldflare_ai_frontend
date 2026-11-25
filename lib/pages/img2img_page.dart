@@ -119,6 +119,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Img2Img')),
       body: Stepper(
+        type: StepperType.horizontal,
         currentStep: _currentStep,
         onStepContinue: null, // 用自訂按鈕（每步按鈕不同）
         onStepCancel: null,
