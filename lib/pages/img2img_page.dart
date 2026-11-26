@@ -1,3 +1,4 @@
+// import 'package:easy_stepper/easy_stepper.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dart:typed_data';
@@ -41,10 +42,10 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
   }
 
   // 滑桿最大範圍：至少 2048，原圖更大就用原圖
-  double get _maxWidth =>
-      (_originalWidth ?? 2048).toDouble().clamp(512, 8192).toDouble();
-  double get _maxHeight =>
-      (_originalHeight ?? 2048).toDouble().clamp(512, 8192).toDouble();
+  // double get _maxWidth =>
+  //     (_originalWidth ?? 2048).toDouble().clamp(512, 8192).toDouble();
+  // double get _maxHeight =>
+  //     (_originalHeight ?? 2048).toDouble().clamp(512, 8192).toDouble();
 
   // 選圖 + 讀原始尺寸
   Future<void> _pickImage() async {
@@ -60,6 +61,24 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
     final w = image.width;
     final h = image.height;
     image.dispose();
+
+    if (w < 128 || w > 2048 || h < 128 || h > 2048) {
+      if (!mounted) return; // 异步操作后使用 context 必须先检查 mounted
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('圖片尺寸不符'),
+          content: Text('當前圖片尺寸為 ${w}x$h。\n\n請選擇寬高均在 128px 到 2048px 之間的圖片。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('確定'),
+            ),
+          ],
+        ),
+      );
+      return; // 尺寸不合格，直接中断，不保存图片
+    }
 
     setState(() {
       _imageBytes = bytes;
@@ -119,13 +138,115 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Img2Img')),
-      body: Stepper(
-        type: StepperType.horizontal,
-        currentStep: _currentStep,
-        onStepContinue: null, // 用自訂按鈕（每步按鈕不同）
-        onStepCancel: null,
-        controlsBuilder: _buildControls,
-        steps: [_step1(), _step2(), _step3()],
+      body:
+          // Stepper(
+          //   type: StepperType.horizontal,
+          //   currentStep: _currentStep,
+          //   onStepContinue: null, // 用自訂按鈕（每步按鈕不同）
+          //   onStepCancel: null,
+          //   controlsBuilder: _buildControls,
+          //   steps: [_step1(), _step2(), _step3()],
+          // ),
+          Column(
+            children: [
+              // ① 纯手写顶部步骤条，零报错，完美适配
+              _buildHeader(),
+              const Divider(height: 1),
+
+              // ② 内容区：直接取你原本 Step 的 content
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16.0),
+                  child: _currentStep == 0
+                      ? _step1().content
+                      : _currentStep == 1
+                      ? _step2().content
+                      : _step3().content,
+                ),
+              ),
+
+              // ③ 底部按钮区
+              _buildControls(
+                context,
+                ControlsDetails(
+                  currentStep: _currentStep,
+                  stepIndex: _currentStep,
+                ),
+              ),
+            ],
+          ),
+    );
+  }
+
+  // 顶部横向步骤指示器
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
+      child: Row(
+        children: [
+          _buildStepIcon(0, '選擇圖片'),
+          _buildStepLine(0),
+          _buildStepIcon(1, '設定參數'),
+          _buildStepLine(1),
+          _buildStepIcon(2, '結果'),
+        ],
+      ),
+    );
+  }
+
+  // 单个步骤圆圈与文字
+  Widget _buildStepIcon(int step, String label) {
+    final isActive = _currentStep >= step;
+    final isDone = _currentStep > step;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isActive
+                ? Theme.of(context).colorScheme.primary
+                : Colors.grey.shade300,
+          ),
+          alignment: Alignment.center,
+          child: isDone
+              ? const Icon(Icons.check, color: Colors.white, size: 18)
+              : Text(
+                  '${step + 1}',
+                  style: TextStyle(
+                    color: isActive ? Colors.white : Colors.grey.shade600,
+                    fontSize: 14,
+                  ),
+                ),
+        ),
+        const SizedBox(height: 6),
+        // 文字强制在下方居中
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: isActive ? Colors.black : Colors.grey,
+            fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 步骤间的连接线
+  Widget _buildStepLine(int step) {
+    final isActive = _currentStep > step;
+    return Expanded(
+      child: Container(
+        // 向上对齐圆圈中心
+        margin: const EdgeInsets.only(bottom: 20, left: 8, right: 8),
+        height: 2,
+        color: isActive
+            ? Theme.of(context).colorScheme.primary
+            : Colors.grey.shade300,
       ),
     );
   }
@@ -136,8 +257,14 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
       // Step 1：選擇圖片 → 下一步
       case 0:
         return Padding(
-          padding: const EdgeInsets.only(top: 16),
+          padding: const EdgeInsets.only(
+            top: 16,
+            left: 16,
+            right: 16,
+            bottom: 16,
+          ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
               FilledButton(
                 onPressed: _imageBytes == null
@@ -152,8 +279,14 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
       // Step 2：上一步 / 生成
       case 1:
         return Padding(
-          padding: const EdgeInsets.only(top: 16),
+          padding: const EdgeInsets.only(
+            top: 16,
+            left: 16,
+            right: 16,
+            bottom: 16,
+          ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
               OutlinedButton(
                 onPressed: _isGenerating
@@ -197,8 +330,14 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
       // Step 3：重新開始
       default:
         return Padding(
-          padding: const EdgeInsets.only(top: 16),
+          padding: const EdgeInsets.only(
+            top: 16,
+            left: 16,
+            right: 16,
+            bottom: 16,
+          ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
               OutlinedButton(
                 onPressed: () => setState(() {
@@ -227,6 +366,13 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            '請選擇圖片（寬高需在 128px ~ 2048px 之間）',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade700),
+          ),
+          const SizedBox(height: 12),
           if (_imageBytes != null) ...[
             // ClipRRect(
             //   borderRadius: BorderRadius.circular(8),
@@ -314,15 +460,15 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
           // 寬度滑桿
           _SliderRow(
             label: '寬度',
-            value: _width.clamp(64.0, _maxWidth).toDouble(),
-            max: _maxWidth,
+            value: _width.clamp(128.0, 2048.0).toDouble(),
+            max: 2048,
             onChanged: (v) => setState(() => _width = v),
           ),
           // 高度滑桿
           _SliderRow(
             label: '高度',
-            value: _height.clamp(64.0, _maxHeight).toDouble(),
-            max: _maxHeight,
+            value: _height.clamp(128.0, 2048.0).toDouble(),
+            max: 2048,
             onChanged: (v) => setState(() => _height = v),
           ),
           const SizedBox(height: 8),

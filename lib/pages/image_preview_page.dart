@@ -26,10 +26,15 @@ class ImagePreviewPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        // 👇 禁止自动生成左侧返回箭头
+        automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(context).pop(),
+            tooltip: "Close",
+          ),
+        ],
       ),
       // extendBodyBehindAppBar 让图片可以延伸到状态栏下方
       extendBodyBehindAppBar: true,
