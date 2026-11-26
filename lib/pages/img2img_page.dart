@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
+import 'image_preview_page.dart';
 
 class Img2ImgPage extends StatefulWidget {
   const Img2ImgPage({super.key});
@@ -227,12 +228,61 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_imageBytes != null) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.memory(
-                _imageBytes!,
-                height: 200,
-                fit: BoxFit.contain,
+            // ClipRRect(
+            //   borderRadius: BorderRadius.circular(8),
+            //   child: Image.memory(
+            //     _imageBytes!,
+            //     height: 200,
+            //     fit: BoxFit.contain,
+            //   ),
+            // ),
+            GestureDetector(
+              onTap: () {
+                // ⭐ 用 rootNavigator: true 让预览页盖住底部导航栏
+                Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute(
+                    builder: (_) => ImagePreviewPage(imageBytes: _imageBytes!),
+                  ),
+                );
+              },
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Hero(
+                    tag: 'img2img_preview', // ← 唯一 tag
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Stack(
+                        children: [
+                          Image.memory(
+                            _imageBytes!,
+                            height: 200,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                          ),
+                          // 右下角小图标提示「可点开放大」
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      margin: const EdgeInsets.all(0),
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(
+                        Icons.fullscreen,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 8),
