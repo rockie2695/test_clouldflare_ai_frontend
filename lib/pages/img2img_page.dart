@@ -6,6 +6,9 @@ import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
 import 'image_preview_page.dart';
 
+import '../models/prompt_options.dart';
+import '../widgets/prompt_tag_selector.dart';
+
 class Img2ImgPage extends StatefulWidget {
   const Img2ImgPage({super.key});
 
@@ -34,6 +37,10 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
   Uint8List? _resultBytes; // TODO: 由 API 回應填入
 
   final _picker = ImagePicker();
+
+  // 風格與畫家 ID
+  Set<String> _selectedStyles = {};
+  Set<String> _selectedArtists = {};
 
   @override
   void dispose() {
@@ -100,6 +107,28 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
     });
 
     try {
+      // ── 組合最終的 Prompt ──
+      final basePrompt = _promptController.text.trim();
+
+      // 獲取選中風格的英文
+      final stylePrompts = imageStyles
+          .where((s) => _selectedStyles.contains(s.id))
+          .map((s) => s.promptEn);
+
+      // 獲取選中畫家的英文
+      final artistPrompts = artists
+          .where((a) => _selectedArtists.contains(a.id))
+          .map((a) => a.promptEn);
+
+      // 拼接： [用戶輸入] + [風格] + [畫家]
+      final finalPrompt = [
+        basePrompt,
+        ...stylePrompts,
+        ...artistPrompts,
+      ].where((s) => s.isNotEmpty).join(', ');
+
+      // 在這裡印出來，方便你確認拼接結果
+      debugPrint('🎯 最終發送的 Prompt: $finalPrompt');
       // ════════════════════════════════════════════════════
       // TODO: POST → http://localhost:8787/api/img2img
       // ════════════════════════════════════════════════════
@@ -109,7 +138,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
       //   'POST', Uri.parse('http://localhost:8787/api/img2img'));
       // req.fields['width']  = _width.round().toString();
       // req.fields['height'] = _height.round().toString();
-      // req.fields['prompt'] = _promptController.text;
+      // req.fields['prompt'] = finalPrompt;
       // req.fields['isPromptEnglish'] = _isPromptEnglish.toString();
       // req.files.add(http.MultipartFile.fromBytes(
       //   'image', _imageBytes!, filename: _imageName ?? 'image.png'));
@@ -472,7 +501,27 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
             onChanged: (v) => setState(() => _height = v),
           ),
           const SizedBox(height: 8),
+          // ✅ 插入：圖片風格組件
+          PromptTagSelector(
+            title: '圖片風格',
+            options: imageStyles,
+            selectedIds: _selectedStyles,
+            onSelectionChanged: (newSelection) {
+              setState(() => _selectedStyles = newSelection);
+            },
+          ),
+          const SizedBox(height: 8),
 
+          // ✅ 插入：畫家組件
+          PromptTagSelector(
+            title: '畫家',
+            options: artists,
+            selectedIds: _selectedArtists,
+            onSelectionChanged: (newSelection) {
+              setState(() => _selectedArtists = newSelection);
+            },
+          ),
+          const SizedBox(height: 8),
           // Prompt
           TextField(
             controller: _promptController,
