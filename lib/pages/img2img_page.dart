@@ -504,6 +504,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
           // ✅ 插入：圖片風格組件
           PromptTagSelector(
             title: '圖片風格',
+            subTitle: "(可選，支援多選)",
             options: imageStyles,
             selectedIds: _selectedStyles,
             onSelectionChanged: (newSelection) {
@@ -515,6 +516,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
           // ✅ 插入：畫家組件
           PromptTagSelector(
             title: '畫家',
+            subTitle: "(可選，支援多選，按下以預覽)",
             options: artists,
             selectedIds: _selectedArtists,
             onSelectionChanged: (newSelection) {
