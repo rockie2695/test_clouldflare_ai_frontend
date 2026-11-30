@@ -9,6 +9,9 @@ import 'image_preview_page.dart';
 import '../models/prompt_options.dart';
 import '../widgets/prompt_tag_selector.dart';
 
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
 class Img2ImgPage extends StatefulWidget {
   const Img2ImgPage({super.key});
 
@@ -107,54 +110,73 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
     });
 
     try {
-      // ── 組合最終的 Prompt ──
+      // 1. 組合最終的 Prompt（包含風格與畫家的英文）
       final basePrompt = _promptController.text.trim();
-
-      // 獲取選中風格的英文
       final stylePrompts = imageStyles
           .where((s) => _selectedStyles.contains(s.id))
           .map((s) => s.promptEn);
-
-      // 獲取選中畫家的英文
       final artistPrompts = artists
           .where((a) => _selectedArtists.contains(a.id))
           .map((a) => a.promptEn);
 
-      // 拼接： [用戶輸入] + [風格] + [畫家]
       final finalPrompt = [
         basePrompt,
         ...stylePrompts,
         ...artistPrompts,
       ].where((s) => s.isNotEmpty).join(', ');
 
-      // 在這裡印出來，方便你確認拼接結果
-      debugPrint('🎯 最終發送的 Prompt: $finalPrompt');
-      // ════════════════════════════════════════════════════
-      // TODO: POST → http://localhost:8787/api/img2img
-      // ════════════════════════════════════════════════════
-      // 之後接 API 時，用 http / dio 的 multipart 上傳：
-      //
-      // final req = http.MultipartRequest(
-      //   'POST', Uri.parse('http://localhost:8787/api/img2img'));
-      // req.fields['width']  = _width.round().toString();
-      // req.fields['height'] = _height.round().toString();
-      // req.fields['prompt'] = finalPrompt;
-      // req.fields['isPromptEnglish'] = _isPromptEnglish.toString();
-      // req.files.add(http.MultipartFile.fromBytes(
-      //   'image', _imageBytes!, filename: _imageName ?? 'image.png'));
-      //
-      // final res = await http.Response.fromStream(await req.send());
-      // _resultBytes = res.bodyBytes;   // 假設 API 直接回圖片
-      // ════════════════════════════════════════════════════
+      // 2. 建立 API 請求
+      // ⚠️ 注意：Cloudflare Workers 預設是 https
+      final url = Uri.parse(
+        'https://test-cloudflare-ai-backend.rockie2695.workers.dev/api/img2img',
+      );
+      final request = http.MultipartRequest('POST', url);
 
-      // 目前先模擬 1 秒延遲
-      await Future<void>.delayed(const Duration(seconds: 1));
+      // 3. 添加表單欄位 (對應 Hono 後端的接收變數)
+      request.fields['prompt'] = finalPrompt;
+      // 如果開啟了英文開關，告訴後端是英文；否則後端會用 Gemma 自動翻譯成英文
+      request.fields['language'] = _isPromptEnglish ? 'english' : 'chinese';
+      request.fields['width'] = _width.round().toString();
+      request.fields['height'] = _height.round().toString();
 
-      setState(() {
-        _currentStep = 2;
-        _isGenerating = false;
-        // _resultBytes = ...;  // TODO
-      });
+      // 4. 添加圖片檔案
+      if (_imageBytes == null) throw Exception('圖片未載入');
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          _imageBytes!,
+          filename: _imageName ?? 'image.png',
+        ),
+      );
+
+      // 5. 發送請求
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      // 6. 處理回應
+      if (response.statusCode == 200) {
+        // 成功：將回傳的二進位資料轉成圖片 bytes
+        setState(() {
+          _resultBytes = response.bodyBytes;
+          _currentStep = 2; // 跳到步驟 3
+          _isGenerating = false;
+        });
+      } else {
+        // 失敗：嘗試解析後端回傳的 JSON 錯誤訊息
+        String errorMsg = '生成失敗 (HTTP ${response.statusCode})';
+        try {
+          final Map<String, dynamic> json = jsonDecode(response.body);
+          if (json.containsKey('error')) {
+            errorMsg = json['error'];
+          }
+        } catch (_) {
+          // 如果無法解析 JSON，顯示原始文字
+          if (response.body.isNotEmpty) {
+            errorMsg += '\n${response.body}';
+          }
+        }
+        throw Exception(errorMsg);
+      }
     } catch (e) {
       setState(() {
         _errorMessage = e.toString();
