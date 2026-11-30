@@ -37,7 +37,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
   // ── Step 3 data ─────────────────────────────────
   bool _isGenerating = false;
   String? _errorMessage;
-  Uint8List? _resultBytes; // TODO: 由 API 回應填入
+  Uint8List? _resultBytes;
 
   final _picker = ImagePicker();
 
