@@ -41,9 +41,10 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
 
   final _picker = ImagePicker();
 
-  // 風格與畫家 ID
+  // 風格與畫家 ID與常用詞語
   Set<String> _selectedStyles = {};
   Set<String> _selectedArtists = {};
+  Set<String> _selectedCommonWords = {};
 
   @override
   void dispose() {
@@ -118,11 +119,15 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
       final artistPrompts = artists
           .where((a) => _selectedArtists.contains(a.id))
           .map((a) => a.promptEn);
+      final commonWordPrompts = commonWords
+          .where((w) => _selectedCommonWords.contains(w.id))
+          .map((w) => w.promptEn);
 
       final finalPrompt = [
         basePrompt,
         ...stylePrompts,
         ...artistPrompts,
+        ...commonWordPrompts,
       ].where((s) => s.isNotEmpty).join(', ');
 
       // 2. 建立 API 請求
@@ -538,11 +543,22 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
           // ✅ 插入：畫家組件
           PromptTagSelector(
             title: '畫家',
-            subTitle: "(可選，支援多選，按下以預覽)",
+            subTitle: "(可選，支援多選，長按以預覽)",
             options: artists,
             selectedIds: _selectedArtists,
             onSelectionChanged: (newSelection) {
               setState(() => _selectedArtists = newSelection);
+            },
+          ),
+          const SizedBox(height: 8),
+          // ✅ 插入：常見詞語組件
+          PromptTagSelector(
+            title: '常見詞語',
+            subTitle: "(可選，支援多選)",
+            options: commonWords,
+            selectedIds: _selectedCommonWords,
+            onSelectionChanged: (newSelection) {
+              setState(() => _selectedCommonWords = newSelection);
             },
           ),
           const SizedBox(height: 8),

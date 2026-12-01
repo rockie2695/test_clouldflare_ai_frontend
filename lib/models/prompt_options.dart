@@ -127,8 +127,7 @@ const List<PromptOption> artists = [
     id: 'magritte',
     labelZh: '馬格利特',
     promptEn: 'by Rene Magritte',
-    imageUrl:
-        'https://upload.wikimedia.org/wikipedia/en/b/b9/MagrittePipe.jpg',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/en/b/b9/MagrittePipe.jpg',
   ),
   PromptOption(
     id: 'hopper',
@@ -186,4 +185,10 @@ const List<PromptOption> artists = [
     imageUrl:
         'https://upload.wikimedia.org/wikipedia/commons/6/67/A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.png',
   ),
+];
+
+// common words
+const List<PromptOption> commonWords = [
+  PromptOption(id: 'detailed', labelZh: '細緻', promptEn: 'detailed'),
+  PromptOption(id: 'masterpiece', labelZh: '傑作', promptEn: 'masterpiece'),
 ];
