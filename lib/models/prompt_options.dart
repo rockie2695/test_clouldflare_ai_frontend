@@ -189,6 +189,6 @@ const List<PromptOption> artists = [
 
 // common words
 const List<PromptOption> commonWords = [
-  PromptOption(id: 'detailed', labelZh: '細緻', promptEn: 'detailed'),
+  PromptOption(id: 'detailed', labelZh: '細緻', promptEn: 'highly detailed'),
   PromptOption(id: 'masterpiece', labelZh: '傑作', promptEn: 'masterpiece'),
 ];

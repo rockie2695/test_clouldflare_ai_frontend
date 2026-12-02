@@ -1,16 +1,18 @@
 // import 'package:easy_stepper/easy_stepper.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:image_picker/image_picker.dart';
-import 'image_preview_page.dart';
+import 'dart:convert';
 
+import 'package:material_ui/material_ui.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:file_saver/file_saver.dart';
+import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
+
+import 'image_preview_page.dart';
 import '../models/prompt_options.dart';
 import '../widgets/prompt_tag_selector.dart';
-
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 class Img2ImgPage extends StatefulWidget {
   const Img2ImgPage({super.key});
@@ -32,7 +34,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
   double _width = 512; // 輸出寬度（預設 = 原圖寬度，選圖後更新）
   double _height = 512; // 輸出高度
   final _promptController = TextEditingController();
-  bool _isPromptEnglish = true;
+  // bool _isPromptEnglish = true;
 
   // ── Step 3 data ─────────────────────────────────
   bool _isGenerating = false;
@@ -136,11 +138,13 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
         'https://test-cloudflare-ai-backend.rockie2695.workers.dev/api/img2img',
       );
       final request = http.MultipartRequest('POST', url);
+      final hasChinese = RegExp(r'[\u4e00-\u9fa5]').hasMatch(finalPrompt);
+      final language = hasChinese ? 'chinese' : 'english';
 
       // 3. 添加表單欄位 (對應 Hono 後端的接收變數)
       request.fields['prompt'] = finalPrompt;
       // 如果開啟了英文開關，告訴後端是英文；否則後端會用 Gemma 自動翻譯成英文
-      request.fields['language'] = _isPromptEnglish ? 'english' : 'chinese';
+      request.fields['language'] = language;
       request.fields['width'] = _width.round().toString();
       request.fields['height'] = _height.round().toString();
 
@@ -510,88 +514,94 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
     return Step(
       title: const Text('設定參數'),
       isActive: _currentStep >= 1,
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 寬度滑桿
-          _SliderRow(
-            label: '寬度',
-            value: _width.clamp(128.0, 2048.0).toDouble(),
-            max: 2048,
-            onChanged: (v) => setState(() => _width = v),
-          ),
-          // 高度滑桿
-          _SliderRow(
-            label: '高度',
-            value: _height.clamp(128.0, 2048.0).toDouble(),
-            max: 2048,
-            onChanged: (v) => setState(() => _height = v),
-          ),
-          const SizedBox(height: 8),
-          // ✅ 插入：圖片風格組件
-          PromptTagSelector(
-            title: '圖片風格',
-            subTitle: "(可選，支援多選)",
-            options: imageStyles,
-            selectedIds: _selectedStyles,
-            onSelectionChanged: (newSelection) {
-              setState(() => _selectedStyles = newSelection);
-            },
-          ),
-          const SizedBox(height: 8),
-
-          // ✅ 插入：畫家組件
-          PromptTagSelector(
-            title: '畫家',
-            subTitle: "(可選，支援多選，長按以預覽)",
-            options: artists,
-            selectedIds: _selectedArtists,
-            onSelectionChanged: (newSelection) {
-              setState(() => _selectedArtists = newSelection);
-            },
-          ),
-          const SizedBox(height: 8),
-          // ✅ 插入：常見詞語組件
-          PromptTagSelector(
-            title: '常見詞語',
-            subTitle: "(可選，支援多選)",
-            options: commonWords,
-            selectedIds: _selectedCommonWords,
-            onSelectionChanged: (newSelection) {
-              setState(() => _selectedCommonWords = newSelection);
-            },
-          ),
-          const SizedBox(height: 8),
-          // Prompt
-          TextField(
-            controller: _promptController,
-            maxLines: 4,
-            minLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Prompt',
-              hintText: '描述你想要的圖像…',
-              border: OutlineInputBorder(),
-            ),
-          ),
-
-          // 英文開關
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Prompt 是英文'),
-            value: _isPromptEnglish,
-            onChanged: (v) => setState(() => _isPromptEnglish = v),
-          ),
-
-          // 錯誤訊息
-          if (_errorMessage != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _errorMessage!,
-                style: TextStyle(color: theme.colorScheme.error),
+      content: AbsorbPointer(
+        absorbing: _isGenerating,
+        child: Opacity(
+          opacity: _isGenerating ? 0.6 : 1.0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 寬度滑桿
+              _SliderRow(
+                label: '寬度',
+                value: _width.clamp(128.0, 2048.0).toDouble(),
+                max: 2048,
+                onChanged: (v) => setState(() => _width = v),
               ),
-            ),
-        ],
+              // 高度滑桿
+              _SliderRow(
+                label: '高度',
+                value: _height.clamp(128.0, 2048.0).toDouble(),
+                max: 2048,
+                onChanged: (v) => setState(() => _height = v),
+              ),
+              const SizedBox(height: 8),
+              // ✅ 插入：圖片風格組件
+              PromptTagSelector(
+                title: '圖片風格',
+                subTitle: "(可選，支援多選)",
+                options: imageStyles,
+                selectedIds: _selectedStyles,
+                onSelectionChanged: (newSelection) {
+                  setState(() => _selectedStyles = newSelection);
+                },
+              ),
+              const SizedBox(height: 8),
+
+              // ✅ 插入：畫家組件
+              PromptTagSelector(
+                title: '畫家',
+                subTitle: "(可選，支援多選，長按以預覽)",
+                options: artists,
+                selectedIds: _selectedArtists,
+                onSelectionChanged: (newSelection) {
+                  setState(() => _selectedArtists = newSelection);
+                },
+              ),
+              const SizedBox(height: 8),
+              // ✅ 插入：常見詞語組件
+              PromptTagSelector(
+                title: '常見詞語',
+                subTitle: "(可選，支援多選)",
+                options: commonWords,
+                selectedIds: _selectedCommonWords,
+                onSelectionChanged: (newSelection) {
+                  setState(() => _selectedCommonWords = newSelection);
+                },
+              ),
+              const SizedBox(height: 8),
+              // Prompt
+              TextField(
+                controller: _promptController,
+                maxLines: 4,
+                minLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Prompt',
+                  hintText: '描述你想要的圖像…',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              // 英文開關
+              // SwitchListTile(
+              //   contentPadding: EdgeInsets.zero,
+              //   title: const Text('Prompt 是英文'),
+              //   value: _isPromptEnglish,
+              //   onChanged: (v) => setState(() => _isPromptEnglish = v),
+              // ),
+
+              // 錯誤訊息
+              if (_errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _errorMessage!,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -604,7 +614,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_resultBytes != null)
+          if (_resultBytes != null) ...[
             // ClipRRect(
             //   borderRadius: BorderRadius.circular(8),
             //   child: Image.memory(_resultBytes!),
@@ -657,8 +667,75 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                   ),
                 ],
               ),
-            )
-          else
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    if (_resultBytes == null) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await FileSaver.instance.saveFile(
+                        name:
+                            'img2img_${DateTime.now().millisecondsSinceEpoch}',
+                        bytes: _resultBytes!,
+                        fileExtension: 'png',
+                        mimeType: MimeType.png,
+                      );
+                      if (!context.mounted) return;
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('圖片已下載！')),
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('下載失敗: $e')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.download),
+                  label: const Text('下載圖片'),
+                ),
+                const SizedBox(width: 16),
+                // ✅ 新增：分享按鈕
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    if (_resultBytes == null) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      // 直接用內存中的 bytes 構造 XFile，無需寫入本地
+                      final shareFile = XFile.fromData(
+                        _resultBytes!,
+                        mimeType: 'image/png',
+                        name:
+                            'img2img_${DateTime.now().millisecondsSinceEpoch}.png',
+                      );
+                      final params = ShareParams(
+                        files: [shareFile],
+                        text: '來看看我用 AI 生成的圖片！',
+                      );
+                      // 調用系統分享面板
+                      final result = await SharePlus.instance.share(params);
+
+                      // ✅ 處理分享結果（可選）
+                      if (result.status == ShareResultStatus.success) {
+                        debugPrint('分享成功');
+                      }
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('分享失敗: $e')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.share),
+                  label: const Text('分享圖片'),
+                ),
+              ],
+            ),
+          ] else
             Container(
               height: 200,
               decoration: BoxDecoration(
@@ -666,7 +743,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
-              child: const Text('// TODO: 顯示生成結果'),
+              child: const Text('生成中或未生成'),
             ),
         ],
       ),
@@ -700,9 +777,9 @@ class _SliderRow extends StatelessWidget {
         Expanded(
           child: Slider(
             value: value,
-            min: 64,
+            min: 128,
             max: max,
-            divisions: ((max - 64) / 8).ceil().clamp(1, 1024),
+            divisions: ((max - 128) / 8).ceil().clamp(1, 1024),
             label: value.round().toString(),
             onChanged: onChanged,
           ),
