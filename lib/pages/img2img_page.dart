@@ -1,5 +1,3 @@
-// import 'package:easy_stepper/easy_stepper.dart';
-
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:convert';
@@ -13,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'image_preview_page.dart';
 import '../models/prompt_options.dart';
 import '../widgets/prompt_tag_selector.dart';
+import '../widgets/slider_row.dart';
 
 class Img2ImgPage extends StatefulWidget {
   const Img2ImgPage({super.key});
@@ -53,12 +52,6 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
     _promptController.dispose();
     super.dispose();
   }
-
-  // 滑桿最大範圍：至少 2048，原圖更大就用原圖
-  // double get _maxWidth =>
-  //     (_originalWidth ?? 2048).toDouble().clamp(512, 8192).toDouble();
-  // double get _maxHeight =>
-  //     (_originalHeight ?? 2048).toDouble().clamp(512, 8192).toDouble();
 
   // 選圖 + 讀原始尺寸
   Future<void> _pickImage() async {
@@ -522,14 +515,14 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 寬度滑桿
-              _SliderRow(
+              SliderRow(
                 label: '寬度',
                 value: _width.clamp(128.0, 2048.0).toDouble(),
                 max: 2048,
                 onChanged: (v) => setState(() => _width = v),
               ),
               // 高度滑桿
-              _SliderRow(
+              SliderRow(
                 label: '高度',
                 value: _height.clamp(128.0, 2048.0).toDouble(),
                 max: 2048,
@@ -747,52 +740,6 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
             ),
         ],
       ),
-    );
-  }
-}
-
-// 內部小元件：左右帶標籤和數值的滑桿
-class _SliderRow extends StatelessWidget {
-  final String label;
-  final double value;
-  final double max;
-  final ValueChanged<double> onChanged;
-
-  const _SliderRow({
-    required this.label,
-    required this.value,
-    required this.max,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        SizedBox(
-          width: 48,
-          child: Text(label, style: theme.textTheme.bodyMedium),
-        ),
-        Expanded(
-          child: Slider(
-            value: value,
-            min: 128,
-            max: max,
-            divisions: ((max - 128) / 8).ceil().clamp(1, 1024),
-            label: value.round().toString(),
-            onChanged: onChanged,
-          ),
-        ),
-        SizedBox(
-          width: 64,
-          child: Text(
-            '${value.round()} px',
-            textAlign: TextAlign.right,
-            style: theme.textTheme.bodyMedium,
-          ),
-        ),
-      ],
     );
   }
 }
