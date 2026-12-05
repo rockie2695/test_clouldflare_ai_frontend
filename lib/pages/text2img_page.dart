@@ -87,21 +87,11 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
       request.fields['width'] = _width.round().toString();
       request.fields['height'] = _height.round().toString();
 
-      // 4. 添加圖片檔案
-      if (_imageBytes == null) throw Exception('圖片未載入');
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'image',
-          _imageBytes!,
-          filename: _imageName ?? 'image.png',
-        ),
-      );
-
-      // 5. 發送請求
+      // 4. 發送請求
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
 
-      // 6. 處理回應
+      // 5. 處理回應
       if (response.statusCode == 200) {
         // 成功：將回傳的二進位資料轉成圖片 bytes
         setState(() {
@@ -137,7 +127,538 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Text2Img')),
-      body: const Center(child: Text('Text2Img Content')),
+      body: Column(
+        children: [
+          // ① 纯手写顶部步骤条，零报错，完美适配
+          _buildHeader(),
+          const Divider(height: 1),
+
+          // ② 内容区：直接取你原本 Step 的 content
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: _currentStep == 0 ? _step1().content : _step2().content,
+            ),
+          ),
+
+          // ③ 底部按钮区
+          _buildControls(
+            context,
+            ControlsDetails(currentStep: _currentStep, stepIndex: _currentStep),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
+      child: Row(
+        children: [
+          _buildStepIcon(0, '選擇圖片'),
+          _buildStepLine(0),
+          _buildStepIcon(1, '設定參數'),
+          _buildStepLine(1),
+          _buildStepIcon(2, '結果'),
+        ],
+      ),
+    );
+  }
+
+  // 单个步骤圆圈与文字
+  Widget _buildStepIcon(int step, String label) {
+    final isActive = _currentStep >= step;
+    final isDone = _currentStep > step;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: isActive
+                ? Theme.of(context).colorScheme.primary
+                : Colors.grey.shade300,
+          ),
+          alignment: Alignment.center,
+          child: isDone
+              ? const Icon(Icons.check, color: Colors.white, size: 18)
+              : Text(
+                  '${step + 1}',
+                  style: TextStyle(
+                    color: isActive ? Colors.white : Colors.grey.shade600,
+                    fontSize: 14,
+                  ),
+                ),
+        ),
+        const SizedBox(height: 6),
+        // 文字强制在下方居中
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: isActive ? Colors.black : Colors.grey,
+            fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 步骤间的连接线
+  Widget _buildStepLine(int step) {
+    final isActive = _currentStep > step;
+    return Expanded(
+      child: Container(
+        // 向上对齐圆圈中心
+        margin: const EdgeInsets.only(bottom: 20, left: 8, right: 8),
+        height: 2,
+        color: isActive
+            ? Theme.of(context).colorScheme.primary
+            : Colors.grey.shade300,
+      ),
+    );
+  }
+
+  // ── 每步自訂按鈕列 ─────────────────────────────
+  Widget _buildControls(BuildContext context, ControlsDetails details) {
+    switch (_currentStep) {
+      // Step 1：選擇圖片 → 下一步
+      case 0:
+        return Padding(
+          padding: const EdgeInsets.only(
+            top: 16,
+            left: 16,
+            right: 16,
+            bottom: 16,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              FilledButton(
+                onPressed: _imageBytes == null
+                    ? null
+                    : () => setState(() => _currentStep = 1),
+                child: const Text('下一步'),
+              ),
+            ],
+          ),
+        );
+
+      // Step 2：上一步 / 生成
+      case 1:
+        return Padding(
+          padding: const EdgeInsets.only(
+            top: 16,
+            left: 16,
+            right: 16,
+            bottom: 16,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              OutlinedButton(
+                onPressed: _isGenerating
+                    ? null
+                    : () => setState(() => _currentStep = 0),
+                child: const Text('上一步'),
+              ),
+              const SizedBox(width: 8),
+              // FilledButton(
+              //   onPressed: _isGenerating ? null : _generate,
+              //   child: _isGenerating
+              //       ? const SizedBox(
+              //           width: 16,
+              //           height: 16,
+              //           child: CircularProgressIndicator(strokeWidth: 2),
+              //         )
+              //       : const Text('生成'),
+              // ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _promptController,
+                builder: (context, value, _) {
+                  final canGenerate =
+                      !_isGenerating && value.text.trim().isNotEmpty;
+
+                  return FilledButton(
+                    onPressed: canGenerate ? _generate : null,
+                    child: _isGenerating
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('生成'),
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+
+      // Step 3：重新開始
+      default:
+        return Padding(
+          padding: const EdgeInsets.only(
+            top: 16,
+            left: 16,
+            right: 16,
+            bottom: 16,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              OutlinedButton(
+                onPressed: () => setState(() {
+                  _currentStep = 0;
+                  _imageBytes = null;
+                  _imageName = null;
+                  _originalWidth = null;
+                  _originalHeight = null;
+                  _resultBytes = null;
+                  _promptController.clear();
+                }),
+                child: const Text('重新開始'),
+              ),
+            ],
+          ),
+        );
+    }
+  }
+
+  // ── Step 1：選圖 ───────────────────────────────
+  Step _step1() {
+    return Step(
+      title: const Text('選擇圖片'),
+      isActive: _currentStep >= 0,
+      state: _imageBytes != null ? StepState.complete : StepState.indexed,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '請選擇圖片（寬高需在 128px ~ 2048px 之間）',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade700),
+          ),
+          const SizedBox(height: 12),
+          if (_imageBytes != null) ...[
+            // ClipRRect(
+            //   borderRadius: BorderRadius.circular(8),
+            //   child: Image.memory(
+            //     _imageBytes!,
+            //     height: 200,
+            //     fit: BoxFit.contain,
+            //   ),
+            // ),
+            GestureDetector(
+              onTap: () {
+                // ⭐ 用 rootNavigator: true 让预览页盖住底部导航栏
+                Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute(
+                    builder: (_) => ImagePreviewPage(imageBytes: _imageBytes!),
+                  ),
+                );
+              },
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Hero(
+                    tag: 'img2img_preview', // ← 唯一 tag
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Stack(
+                        children: [
+                          Image.memory(
+                            _imageBytes!,
+                            height: 200,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                          ),
+                          // 右下角小图标提示「可点开放大」
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      margin: const EdgeInsets.all(0),
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(
+                        Icons.fullscreen,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$_originalWidth × $_originalHeight  ·  ${_imageName ?? ''}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+          ],
+          OutlinedButton.icon(
+            onPressed: _pickImage,
+            icon: const Icon(Icons.image),
+            label: Text(_imageBytes == null ? '選擇圖片' : '重新選擇'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Step 2：尺寸 + prompt + 英文開關 ─────────────
+  Step _step2() {
+    final theme = Theme.of(context);
+    return Step(
+      title: const Text('設定參數'),
+      isActive: _currentStep >= 1,
+      content: AbsorbPointer(
+        absorbing: _isGenerating,
+        child: Opacity(
+          opacity: _isGenerating ? 0.6 : 1.0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 寬度滑桿
+              SliderRow(
+                label: '寬度',
+                value: _width.clamp(128.0, 2048.0).toDouble(),
+                max: 2048,
+                onChanged: (v) => setState(() => _width = v),
+              ),
+              // 高度滑桿
+              SliderRow(
+                label: '高度',
+                value: _height.clamp(128.0, 2048.0).toDouble(),
+                max: 2048,
+                onChanged: (v) => setState(() => _height = v),
+              ),
+              const SizedBox(height: 8),
+              // ✅ 插入：圖片風格組件
+              PromptTagSelector(
+                title: '圖片風格',
+                subTitle: "(可選，支援多選)",
+                options: imageStyles,
+                selectedIds: _selectedStyles,
+                onSelectionChanged: (newSelection) {
+                  setState(() => _selectedStyles = newSelection);
+                },
+              ),
+              const SizedBox(height: 8),
+
+              // ✅ 插入：畫家組件
+              PromptTagSelector(
+                title: '畫家',
+                subTitle: "(可選，支援多選，長按以預覽)",
+                options: artists,
+                selectedIds: _selectedArtists,
+                onSelectionChanged: (newSelection) {
+                  setState(() => _selectedArtists = newSelection);
+                },
+              ),
+              const SizedBox(height: 8),
+              // ✅ 插入：常見詞語組件
+              PromptTagSelector(
+                title: '常見詞語',
+                subTitle: "(可選，支援多選)",
+                options: commonWords,
+                selectedIds: _selectedCommonWords,
+                onSelectionChanged: (newSelection) {
+                  setState(() => _selectedCommonWords = newSelection);
+                },
+              ),
+              const SizedBox(height: 8),
+              // Prompt
+              TextField(
+                controller: _promptController,
+                maxLines: 4,
+                minLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Prompt',
+                  hintText: '描述你想要的圖像…',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+
+              // 英文開關
+              // SwitchListTile(
+              //   contentPadding: EdgeInsets.zero,
+              //   title: const Text('Prompt 是英文'),
+              //   value: _isPromptEnglish,
+              //   onChanged: (v) => setState(() => _isPromptEnglish = v),
+              // ),
+
+              // 錯誤訊息
+              if (_errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _errorMessage!,
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Step 3：結果 ───────────────────────────────
+  Step _step3() {
+    return Step(
+      title: const Text('結果'),
+      isActive: _currentStep >= 2,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_resultBytes != null) ...[
+            // ClipRRect(
+            //   borderRadius: BorderRadius.circular(8),
+            //   child: Image.memory(_resultBytes!),
+            // )
+            GestureDetector(
+              onTap: () {
+                // ⭐ 用 rootNavigator: true 让预览页盖住底部导航栏
+                Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute(
+                    builder: (_) => ImagePreviewPage(imageBytes: _resultBytes!),
+                  ),
+                );
+              },
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Hero(
+                    tag: 'img2img_preview', // ← 唯一 tag
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Stack(
+                        children: [
+                          Image.memory(
+                            _resultBytes!,
+                            height: 200,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                          ),
+                          // 右下角小图标提示「可点开放大」
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      margin: const EdgeInsets.all(0),
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(
+                        Icons.fullscreen,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    if (_resultBytes == null) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      await FileSaver.instance.saveFile(
+                        name:
+                            'img2img_${DateTime.now().millisecondsSinceEpoch}',
+                        bytes: _resultBytes!,
+                        fileExtension: 'png',
+                        mimeType: MimeType.png,
+                      );
+                      if (!context.mounted) return;
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('圖片已下載！')),
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('下載失敗: $e')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.download),
+                  label: const Text('下載圖片'),
+                ),
+                const SizedBox(width: 16),
+                // ✅ 新增：分享按鈕
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    if (_resultBytes == null) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      // 直接用內存中的 bytes 構造 XFile，無需寫入本地
+                      final shareFile = XFile.fromData(
+                        _resultBytes!,
+                        mimeType: 'image/png',
+                        name:
+                            'img2img_${DateTime.now().millisecondsSinceEpoch}.png',
+                      );
+                      final params = ShareParams(
+                        files: [shareFile],
+                        text: '來看看我用 AI 生成的圖片！',
+                      );
+                      // 調用系統分享面板
+                      final result = await SharePlus.instance.share(params);
+
+                      // ✅ 處理分享結果（可選）
+                      if (result.status == ShareResultStatus.success) {
+                        debugPrint('分享成功');
+                      }
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      messenger.showSnackBar(
+                        SnackBar(content: Text('分享失敗: $e')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.share),
+                  label: const Text('分享圖片'),
+                ),
+              ],
+            ),
+          ] else
+            Container(
+              height: 200,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              alignment: Alignment.center,
+              child: const Text('生成中或未生成'),
+            ),
+        ],
+      ),
     );
   }
 }
