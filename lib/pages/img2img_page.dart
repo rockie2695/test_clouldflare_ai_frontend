@@ -662,7 +662,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
+            Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 FilledButton.tonalIcon(
@@ -691,7 +691,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                   icon: const Icon(Icons.download),
                   label: const Text('下載圖片'),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(height: 16),
                 // ✅ 新增：分享按鈕
                 FilledButton.tonalIcon(
                   onPressed: () async {

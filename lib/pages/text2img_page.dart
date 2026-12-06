@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -156,11 +155,9 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
       padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 16.0),
       child: Row(
         children: [
-          _buildStepIcon(0, '選擇圖片'),
+          _buildStepIcon(0, '設定參數'),
           _buildStepLine(0),
-          _buildStepIcon(1, '設定參數'),
-          _buildStepLine(1),
-          _buildStepIcon(2, '結果'),
+          _buildStepIcon(1, '結果'),
         ],
       ),
     );
@@ -226,30 +223,8 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
   // ── 每步自訂按鈕列 ─────────────────────────────
   Widget _buildControls(BuildContext context, ControlsDetails details) {
     switch (_currentStep) {
-      // Step 1：選擇圖片 → 下一步
+      // Step 1： 生成
       case 0:
-        return Padding(
-          padding: const EdgeInsets.only(
-            top: 16,
-            left: 16,
-            right: 16,
-            bottom: 16,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              FilledButton(
-                onPressed: _imageBytes == null
-                    ? null
-                    : () => setState(() => _currentStep = 1),
-                child: const Text('下一步'),
-              ),
-            ],
-          ),
-        );
-
-      // Step 2：上一步 / 生成
-      case 1:
         return Padding(
           padding: const EdgeInsets.only(
             top: 16,
@@ -314,10 +289,6 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
               OutlinedButton(
                 onPressed: () => setState(() {
                   _currentStep = 0;
-                  _imageBytes = null;
-                  _imageName = null;
-                  _originalWidth = null;
-                  _originalHeight = null;
                   _resultBytes = null;
                   _promptController.clear();
                 }),
@@ -329,99 +300,8 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
     }
   }
 
-  // ── Step 1：選圖 ───────────────────────────────
+  // ── Step 1：尺寸 + prompt + 英文開關 ─────────────
   Step _step1() {
-    return Step(
-      title: const Text('選擇圖片'),
-      isActive: _currentStep >= 0,
-      state: _imageBytes != null ? StepState.complete : StepState.indexed,
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            '請選擇圖片（寬高需在 128px ~ 2048px 之間）',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade700),
-          ),
-          const SizedBox(height: 12),
-          if (_imageBytes != null) ...[
-            // ClipRRect(
-            //   borderRadius: BorderRadius.circular(8),
-            //   child: Image.memory(
-            //     _imageBytes!,
-            //     height: 200,
-            //     fit: BoxFit.contain,
-            //   ),
-            // ),
-            GestureDetector(
-              onTap: () {
-                // ⭐ 用 rootNavigator: true 让预览页盖住底部导航栏
-                Navigator.of(context, rootNavigator: true).push(
-                  MaterialPageRoute(
-                    builder: (_) => ImagePreviewPage(imageBytes: _imageBytes!),
-                  ),
-                );
-              },
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Hero(
-                    tag: 'img2img_preview', // ← 唯一 tag
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Stack(
-                        children: [
-                          Image.memory(
-                            _imageBytes!,
-                            height: 200,
-                            width: double.infinity,
-                            fit: BoxFit.contain,
-                          ),
-                          // 右下角小图标提示「可点开放大」
-                        ],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      margin: const EdgeInsets.all(0),
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Icon(
-                        Icons.fullscreen,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '$_originalWidth × $_originalHeight  ·  ${_imageName ?? ''}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-          ],
-          OutlinedButton.icon(
-            onPressed: _pickImage,
-            icon: const Icon(Icons.image),
-            label: Text(_imageBytes == null ? '選擇圖片' : '重新選擇'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── Step 2：尺寸 + prompt + 英文開關 ─────────────
-  Step _step2() {
     final theme = Theme.of(context);
     return Step(
       title: const Text('設定參數'),
@@ -518,11 +398,11 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
     );
   }
 
-  // ── Step 3：結果 ───────────────────────────────
-  Step _step3() {
+  // ── Step 2：結果 ───────────────────────────────
+  Step _step2() {
     return Step(
       title: const Text('結果'),
-      isActive: _currentStep >= 2,
+      isActive: _currentStep >= 1,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -581,7 +461,7 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
+            Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 FilledButton.tonalIcon(
@@ -610,7 +490,7 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
                   icon: const Icon(Icons.download),
                   label: const Text('下載圖片'),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(height: 16),
                 // ✅ 新增：分享按鈕
                 FilledButton.tonalIcon(
                   onPressed: () async {
