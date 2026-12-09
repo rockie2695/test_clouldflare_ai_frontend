@@ -29,9 +29,39 @@ class HomePage extends StatelessWidget {
             //   onPressed: () => context.push('/home/detail/42'),
             //   child: const Text('打開商品 42'),
             // ),
-            FilledButton(
-              onPressed: () => context.go('/img2img'),
-              child: const Text('Img2Img'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.blue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onPressed: () => context.go('/img2img'),
+                  child: const Text('Img2Img'),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.blue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onPressed: () => context.go('/txt2img'),
+                  child: const Text('Txt2Img'),
+                ),
+              ),
             ),
           ],
         ),
