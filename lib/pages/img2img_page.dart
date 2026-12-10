@@ -323,6 +323,9 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                 onPressed: _imageBytes == null
                     ? null
                     : () => setState(() => _currentStep = 1),
+                style: FilledButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: const Text('下一步'),
               ),
             ],
@@ -366,6 +369,9 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
 
                   return FilledButton(
                     onPressed: canGenerate ? _generate : null,
+                    style: FilledButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     child: _isGenerating
                         ? const SizedBox(
                             width: 16,
@@ -688,6 +694,9 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                       );
                     }
                   },
+                  style: FilledButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   icon: const Icon(Icons.download),
                   label: const Text('下載圖片'),
                 ),
@@ -723,6 +732,9 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                       );
                     }
                   },
+                  style: FilledButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   icon: const Icon(Icons.share),
                   label: const Text('分享圖片'),
                 ),

@@ -41,11 +41,12 @@ class HomePage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  onPressed: () => context.go('/img2img'),
-                  child: const Text('Img2Img'),
+                  onPressed: () => context.go('/text2img'),
+                  child: const Text('Txt2Img'),
                 ),
               ),
             ),
+
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: SizedBox(
@@ -58,8 +59,8 @@ class HomePage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  onPressed: () => context.go('/txt2img'),
-                  child: const Text('Txt2Img'),
+                  onPressed: () => context.go('/img2img'),
+                  child: const Text('Img2Img'),
                 ),
               ),
             ),

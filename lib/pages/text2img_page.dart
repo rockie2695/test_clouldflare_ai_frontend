@@ -260,6 +260,9 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
 
                   return FilledButton(
                     onPressed: canGenerate ? _generate : null,
+                    style: FilledButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     child: _isGenerating
                         ? const SizedBox(
                             width: 16,
@@ -292,6 +295,9 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
                   _resultBytes = null;
                   _promptController.clear();
                 }),
+                style: FilledButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: const Text('重新開始'),
               ),
             ],
@@ -489,6 +495,9 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
                   },
                   icon: const Icon(Icons.download),
                   label: const Text('下載圖片'),
+                  style: FilledButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 // ✅ 新增：分享按鈕
@@ -522,6 +531,9 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
                       );
                     }
                   },
+                  style: FilledButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   icon: const Icon(Icons.share),
                   label: const Text('分享圖片'),
                 ),
