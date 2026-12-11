@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 // 路由總表，裡面定義了 appRouter
 import 'router.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await FirebaseAuth.instance.authStateChanges().first; // 確保拿到初始狀態再 runApp
   // 程式入口，啟動 MainApp
   runApp(const MainApp());
 }

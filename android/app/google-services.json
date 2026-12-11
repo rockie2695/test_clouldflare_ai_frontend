@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "446057557706",
+    "project_id": "test-cloudflare-ai",
+    "storage_bucket": "test-cloudflare-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446057557706:android:66814423bca689e1840e33",
+        "android_client_info": {
+          "package_name": "com.example.test_clouldflare_ai_frontend"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "446057557706-7a9gc17vsf3qbjsuj3b8f6e3or46nmnp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAz96Re4HAbS3jmfsYN6LbntS3jStLrIMw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "446057557706-7a9gc17vsf3qbjsuj3b8f6e3or46nmnp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

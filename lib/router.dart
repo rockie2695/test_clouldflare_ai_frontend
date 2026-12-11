@@ -7,6 +7,10 @@ import 'shell/home_shell.dart';
 import 'pages/text2img_page.dart';
 import 'pages/img2img_page.dart';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'services/auth_service.dart';
+import 'pages/login_page.dart';
+
 // ⭐ _rootNavigatorKey 是什麼：
 //   GlobalKey<NavigatorState> = 一個「全局唯一」的鑰匙，
 //   指向 app 最頂層的那個 Navigator（Root Navigator）。
@@ -22,6 +26,9 @@ import 'pages/img2img_page.dart';
 //   底線開頭 = 檔案內私有，不給外部 import。
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
+// ✅ 實例化監聽器，讓 Router 可以監聽
+final _authNotifier = AuthStateNotifier();
+
 // ⭐ appRouter：整個 app 的路由總表
 //   main.dart 會把這個實例交給 MaterialApp.router。
 
@@ -33,8 +40,29 @@ final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   // app 啟動時落在哪個路徑（= 預設顯示哪個 tab）
   initialLocation: '/home',
+  refreshListenable: _authNotifier, // 👈 狀態改變時自動觸發
+  // ✅ 核心：自動重定向邏輯
+  redirect: (context, state) {
+    final bool loggedIn = FirebaseAuth.instance.currentUser != null;
+    final bool isLoggingIn = state.matchedLocation == '/login';
+
+    // 1. 如果還沒登入，且當前不在登入頁 -> 強制跳轉到 /login
+    if (!loggedIn) {
+      return isLoggingIn ? null : '/login';
+    }
+
+    // 2. 如果已經登入，但還停留在登入頁 -> 跳轉回首頁
+    if (isLoggingIn) {
+      return '/home';
+    }
+
+    // 3. 其他情況不變
+    return null;
+  },
   // routes：這個 app 的所有路由規則
   routes: [
+    // ✅ 新增登入頁路由 (放在最外層，不屬於底部導航)
+    GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
     // ⭐ StatefulShellRoute.indexedStack：
     //   這是「多 tab + 每 tab 獨立返回棧」的核心。
     //   indexedStack 的意思：切走的 tab 不會被銷毀，
