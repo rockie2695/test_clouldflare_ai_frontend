@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'image_preview_page.dart';
 import '../models/prompt_options.dart';
@@ -76,6 +77,14 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
         'https://test-cloudflare-ai-backend.rockie2695.workers.dev/api/text2img',
       );
       final request = http.MultipartRequest('POST', url);
+
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        throw Exception('用戶未登入，請重新登入。');
+      }
+      final idToken = await user.getIdToken();
+      request.headers['Authorization'] = 'Bearer $idToken';
+
       final hasChinese = RegExp(r'[\u4e00-\u9fa5]').hasMatch(finalPrompt);
       final language = hasChinese ? 'chinese' : 'english';
 
