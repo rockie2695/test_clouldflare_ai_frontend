@@ -54,6 +54,26 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
     super.dispose();
   }
 
+  String _generateFinalPrompt() {
+    final basePrompt = _promptController.text.trim();
+    final stylePrompts = imageStyles
+        .where((s) => _selectedStyles.contains(s.id))
+        .map((s) => s.promptEn);
+    final artistPrompts = artists
+        .where((a) => _selectedArtists.contains(a.id))
+        .map((a) => a.promptEn);
+    final commonWordPrompts = commonWords
+        .where((w) => _selectedCommonWords.contains(w.id))
+        .map((w) => w.promptEn);
+
+    return [
+      basePrompt,
+      ...stylePrompts,
+      ...artistPrompts,
+      ...commonWordPrompts,
+    ].where((prompt) => prompt.isNotEmpty).join(', ');
+  }
+
   // 選圖 + 讀原始尺寸
   Future<void> _pickImage() async {
     final XFile? file = await _picker.pickImage(source: ImageSource.gallery);
@@ -108,23 +128,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
 
     try {
       // 1. 組合最終的 Prompt（包含風格與畫家的英文）
-      final basePrompt = _promptController.text.trim();
-      final stylePrompts = imageStyles
-          .where((s) => _selectedStyles.contains(s.id))
-          .map((s) => s.promptEn);
-      final artistPrompts = artists
-          .where((a) => _selectedArtists.contains(a.id))
-          .map((a) => a.promptEn);
-      final commonWordPrompts = commonWords
-          .where((w) => _selectedCommonWords.contains(w.id))
-          .map((w) => w.promptEn);
-
-      final finalPrompt = [
-        basePrompt,
-        ...stylePrompts,
-        ...artistPrompts,
-        ...commonWordPrompts,
-      ].where((s) => s.isNotEmpty).join(', ');
+      final finalPrompt = _generateFinalPrompt();
 
       // 2. 建立 API 請求
       // ⚠️ 注意：Cloudflare Workers 預設是 https
@@ -371,9 +375,9 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
               // ),
               ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _promptController,
-                builder: (context, value, _) {
+                builder: (context, _, _) {
                   final canGenerate =
-                      !_isGenerating && value.text.trim().isNotEmpty;
+                      !_isGenerating && _generateFinalPrompt().isNotEmpty;
 
                   return FilledButton(
                     onPressed: canGenerate ? _generate : null,
