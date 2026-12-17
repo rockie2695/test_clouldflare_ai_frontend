@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "446057557706-f7p1hfuekd5baam3tvh7hddldgc0ulbo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.test_clouldflare_ai_frontend",
+            "certificate_hash": "6feae2e4a94d254147c06cf9ec9e3e85b967257c"
+          }
+        },
+        {
           "client_id": "446057557706-7a9gc17vsf3qbjsuj3b8f6e3or46nmnp.apps.googleusercontent.com",
           "client_type": 3
         }
