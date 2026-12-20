@@ -11,7 +11,7 @@ class HomePage extends StatelessWidget {
     // 內層頁面的 AppBar / body 要自己的 Scaffold 才對。
     // 兩層 Scaffold 是正常且推薦的做法。
     return Scaffold(
-      appBar: AppBar(title: const Text('首頁')),
+      // appBar: AppBar(title: const Text('首頁')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

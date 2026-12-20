@@ -202,7 +202,7 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Img2Img')),
+      // appBar: AppBar(title: const Text('Img2Img')),
       body:
           // Stepper(
           //   type: StepperType.horizontal,

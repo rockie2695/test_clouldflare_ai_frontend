@@ -138,7 +138,7 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Text2Img')),
+      // appBar: AppBar(title: const Text('Text2Img')),
       body: Column(
         children: [
           // ① 纯手写顶部步骤条，零报错，完美适配
