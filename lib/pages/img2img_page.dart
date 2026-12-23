@@ -14,6 +14,8 @@ import '../models/prompt_options.dart';
 import '../widgets/prompt_tag_selector.dart';
 import '../widgets/slider_row.dart';
 
+import '../services/image_library_service.dart';
+
 class Img2ImgPage extends StatefulWidget {
   const Img2ImgPage({super.key});
 
@@ -40,6 +42,9 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
   bool _isGenerating = false;
   String? _errorMessage;
   Uint8List? _resultBytes;
+
+  bool _isSaving = false;
+  bool _isSaved = false;
 
   final _picker = ImagePicker();
 
@@ -72,6 +77,29 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
       ...artistPrompts,
       ...commonWordPrompts,
     ].where((prompt) => prompt.isNotEmpty).join(', ');
+  }
+
+  Future<void> _saveToLibrary() async {
+    if (_resultBytes == null || _isSaving || _isSaved) return;
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _isSaving = true);
+    try {
+      await uploadImageToLibrary(
+        _resultBytes!,
+        filename: 'img2img_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _isSaved = true;
+      });
+      messenger.showSnackBar(const SnackBar(content: Text('已儲存到「我的圖庫」！')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      messenger.showSnackBar(SnackBar(content: Text('儲存失敗: $e')));
+    }
   }
 
   // 選圖 + 讀原始尺寸
@@ -124,6 +152,8 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
     setState(() {
       _isGenerating = true;
       _errorMessage = null;
+      _isSaved = false;
+      _isSaving = false;
     });
 
     try {
@@ -419,6 +449,8 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                   _originalHeight = null;
                   _resultBytes = null;
                   _promptController.clear();
+                  _isSaved = false;
+                  _isSaving = false;
                 }),
                 child: const Text('重新開始'),
               ),
@@ -749,6 +781,18 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                   ),
                   icon: const Icon(Icons.share),
                   label: const Text('分享圖片'),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  onPressed: (_isSaving || _isSaved) ? null : _saveToLibrary,
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(_isSaved ? Icons.favorite : Icons.favorite_border),
+                  label: Text(_isSaved ? '已儲存到圖庫' : '喜歡並儲存'),
                 ),
               ],
             ),
