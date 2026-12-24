@@ -14,6 +14,7 @@ import '../models/prompt_options.dart';
 import '../widgets/prompt_tag_selector.dart';
 import '../widgets/slider_row.dart';
 
+import '../services/generative_service.dart';
 import '../services/image_library_service.dart';
 
 class Img2ImgPage extends StatefulWidget {
@@ -57,26 +58,6 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
   void dispose() {
     _promptController.dispose();
     super.dispose();
-  }
-
-  String _generateFinalPrompt() {
-    final basePrompt = _promptController.text.trim();
-    final stylePrompts = imageStyles
-        .where((s) => _selectedStyles.contains(s.id))
-        .map((s) => s.promptEn);
-    final artistPrompts = artists
-        .where((a) => _selectedArtists.contains(a.id))
-        .map((a) => a.promptEn);
-    final commonWordPrompts = commonWords
-        .where((w) => _selectedCommonWords.contains(w.id))
-        .map((w) => w.promptEn);
-
-    return [
-      basePrompt,
-      ...stylePrompts,
-      ...artistPrompts,
-      ...commonWordPrompts,
-    ].where((prompt) => prompt.isNotEmpty).join(', ');
   }
 
   Future<void> _saveToLibrary() async {
@@ -158,7 +139,15 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
 
     try {
       // 1. 組合最終的 Prompt（包含風格與畫家的英文）
-      final finalPrompt = _generateFinalPrompt();
+      final finalPrompt = generateFinalPrompt(
+        prompt: _promptController.text,
+        styles: imageStyles,
+        artists: artists,
+        commonWords: commonWords,
+        selectedStyles: _selectedStyles,
+        selectedArtists: _selectedArtists,
+        selectedCommonWords: _selectedCommonWords,
+      );
 
       // 2. 建立 API 請求
       // ⚠️ 注意：Cloudflare Workers 預設是 https
@@ -407,7 +396,16 @@ class _Img2ImgPageState extends State<Img2ImgPage> {
                 valueListenable: _promptController,
                 builder: (context, _, _) {
                   final canGenerate =
-                      !_isGenerating && _generateFinalPrompt().isNotEmpty;
+                      !_isGenerating &&
+                      generateFinalPrompt(
+                        prompt: _promptController.text,
+                        styles: imageStyles,
+                        artists: artists,
+                        commonWords: commonWords,
+                        selectedStyles: _selectedStyles,
+                        selectedArtists: _selectedArtists,
+                        selectedCommonWords: _selectedCommonWords,
+                      ).isNotEmpty;
 
                   return FilledButton(
                     onPressed: canGenerate ? _generate : null,
