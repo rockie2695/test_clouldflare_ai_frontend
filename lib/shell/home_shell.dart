@@ -156,8 +156,8 @@ class HomeShell extends StatelessWidget {
           //   label: '搜尋',
           // ),
           NavigationDestination(
-            icon: Icon(Icons.text_snippet_outlined),
-            selectedIcon: Icon(Icons.text_snippet),
+            icon: Icon(Icons.text_fields_outlined),
+            selectedIcon: Icon(Icons.text_fields),
             label: 'txt2img',
           ),
           NavigationDestination(
@@ -165,11 +165,11 @@ class HomeShell extends StatelessWidget {
             selectedIcon: Icon(Icons.image),
             label: 'img2img',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: '我的',
-          ),
+          // NavigationDestination(
+          //   icon: Icon(Icons.person_outline),
+          //   selectedIcon: Icon(Icons.person),
+          //   label: '我的',
+          // ),
         ],
       ),
     );

@@ -131,14 +131,14 @@ final GoRouter appRouter = GoRouter(
             ),
           ],
         ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/profile',
-              builder: (context, state) => const AccountPage(),
-            ),
-          ],
-        ),
+        // StatefulShellBranch(
+        //   routes: [
+        //     GoRoute(
+        //       path: '/profile',
+        //       builder: (context, state) => const AccountPage(),
+        //     ),
+        //   ],
+        // ),
       ],
     ),
   ],
