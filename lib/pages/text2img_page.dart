@@ -580,7 +580,7 @@ class _Text2ImgPageState extends State<Text2ImgPage> {
                   icon: const Icon(Icons.share),
                   label: const Text('分享圖片'),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
                 FilledButton.tonalIcon(
                   onPressed: (_isSaving || _isSaved) ? null : _saveToLibrary,
                   icon: _isSaving
