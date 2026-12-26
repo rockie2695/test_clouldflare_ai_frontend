@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'pages/home_page.dart';
-import 'pages/account_page.dart';
+// import 'pages/account_page.dart';
 import 'shell/home_shell.dart';
 import 'pages/text2img_page.dart';
 import 'pages/img2img_page.dart';

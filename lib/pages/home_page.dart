@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../services/image_library_service.dart';
 import 'image_preview_page.dart';
 
+import 'package:firebase_auth/firebase_auth.dart';
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -21,7 +23,7 @@ class _HomePageState extends State<HomePage> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
               children: [
                 Expanded(
@@ -49,7 +51,7 @@ class _HomePageState extends State<HomePage> {
 
           // 分頁切換
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: SegmentedButton<int>(
               segments: const [
                 ButtonSegment<int>(
@@ -342,7 +344,7 @@ class _ImageGridTabState extends State<_ImageGridTab> {
       child: GridView.builder(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3, // ✅ 每行固定 3 張 (3 列 × N 行)
           mainAxisSpacing: 6,
@@ -373,9 +375,13 @@ class _ImageGridTabState extends State<_ImageGridTab> {
 
           return GestureDetector(
             onTap: () {
+              final isOwner =
+                  item.userId == FirebaseAuth.instance.currentUser?.uid;
+
               Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute(
-                  builder: (_) => ImagePreviewPage(imageUrl: item.imageUrl),
+                  builder: (_) =>
+                      ImagePreviewPage(savedImage: item, isOwner: isOwner),
                 ),
               );
             },
